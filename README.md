@@ -450,6 +450,37 @@ topic.subscribe(
 )
 ```
 
+#### Event API
+
+An AppSync Event API: serverless pub/sub over WebSocket. Clients subscribe to channels inside a namespace, like
+`/chat/rooms/42`, and receive every event published there, over HTTP or WebSocket.
+
+```swift
+let events = AWS.EventAPI("my-events")
+
+// Let the function publish (it signs requests with its role)
+function.link(events)
+```
+
+By default, connecting, publishing and subscribing all use IAM. Any of them can use a Lambda authorizer instead,
+which receives the client's `Authorization` value and answers `isAuthorized`:
+
+```swift
+let authorizer = AWS.Function("my-authorizer", targetName: "Authorizer")
+
+let events = AWS.EventAPI(
+    "my-events",
+    namespaces: [.init("chat")],
+    connect: [.lambda(authorizer)],
+    publish: [.iam],
+    subscribe: [.lambda(authorizer, resultTTL: .seconds(300))]
+)
+```
+
+A namespace can override the API's publish and subscribe modes, and run `APPSYNC_JS` handlers (`onPublish`,
+`onSubscribe`) passed as `code`. Cognito user pools (`.cognito`) and OpenID Connect (`.openIDConnect`) are supported
+too. Clients connect to `events.realtimeURL` and publish to `events.httpURL`.
+
 #### Cron
 
 ```swift
@@ -527,6 +558,9 @@ Here is a list of all the linked resources:
 | AWS Lambda Function | `FUNCTION_<NAME>_URL`        |
 | AWS Lambda Function | `FUNCTION_<NAME>_NAME`       |
 | AWS DynamoDB Table  | `DYNAMODB_<NAME>_NAME`       |
+| AWS AppSync Events  | `EVENTAPI_<NAME>_ID`         |
+| AWS AppSync Events  | `EVENTAPI_<NAME>_HTTP_URL`   |
+| AWS AppSync Events  | `EVENTAPI_<NAME>_REALTIME_URL` |
 | AWS Cache           | `CACHE_<NAME>_HOSTNAME`      |
 | AWS Cache           | `CACHE_<NAME>_PORT`          |
 | AWS Cache           | `CACHE_<NAME>_URL`           |
